@@ -1,0 +1,36 @@
+name: Native mod check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Sunrise mod tool
+        run: cargo install --locked --git https://github.com/sunrise-org/sunrise cargo-sunrise-mod
+
+      - name: Fetch pinned SDK and check mod
+        run: cargo sunrise-mod check
+
+      - name: Build and package mod
+        run: cargo sunrise-mod build
+
+      - name: Upload .smod artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: health-indicators-smod
+          path: target/sunrise-mod/*.smod
+          if-no-files-found: error
