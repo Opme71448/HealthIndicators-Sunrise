@@ -1,0 +1,42 @@
+name: Bootstrap Sunrise SDK
+
+on:
+  push:
+    paths:
+      - ".github/workflows/bootstrap-sunrise.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Sunrise mod tool
+        run: cargo install --locked --git https://github.com/sunrise-org/sunrise cargo-sunrise-mod
+      - name: Generate native project for Starling 0.9.3
+        run: cargo sunrise-mod new /tmp/health-indicators --template native --sunrise e8f7d1528fd3384287110e52b62f770e0bae0df6
+      - name: Prepare pinned SDK and discover entity rendering hooks
+        working-directory: /tmp/health-indicators
+        run: |
+          cargo sunrise-mod check
+          {
+            echo "## entity render"
+            cargo sunrise-mod hooks entity render --all || true
+            echo "## living entity"
+            cargo sunrise-mod hooks living entity --all || true
+            echo "## world render"
+            cargo sunrise-mod hooks world render --all || true
+          } | tee hooks.txt
+      - name: Upload generated SDK project and hook results
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunrise-native-project-and-hooks
+          path: |
+            /tmp/health-indicators/Cargo.toml
+            /tmp/health-indicators/sunrise-mod.toml
+            /tmp/health-indicators/src/**
+            /tmp/health-indicators/hooks.txt
